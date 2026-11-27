@@ -14,6 +14,6 @@
   "documentation": "https://github.com/lkempf/casambi-bt-hass",
   "integration_type": "hub",
   "iot_class": "local_push",
-  "requirements": ["casambi-bt==0.3.2"],
+  "requirements": ["casambi-bt @ git+https://github.com/egrabitt/casambi-bt.git@6149585cec9ba6f4204ab74c299ade7afe103201"],
   "version": "0.2.2"
 }
