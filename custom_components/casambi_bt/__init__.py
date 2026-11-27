@@ -176,21 +176,29 @@ class CasambiApi:
             )
 
     async def _delayed_reconnect(self) -> None:
-        await asyncio.sleep(30)
+        await asyncio.sleep(2)
 
-        async with self._reconnect_lock:
-            if self.casa.connected:
-                return
+        # Reconnects regularly fail on the first try, so retry with backoff.
+        # If all attempts fail we rely on the bluetooth callback.
+        for attempt, backoff in enumerate((1, 5, 10, 20, 0), start=1):
+            async with self._reconnect_lock:
+                if self.casa.connected:
+                    return
 
-        _LOGGER.debug("Starting delayed reconnect.")
-        device = bluetooth.async_ble_device_from_address(self.hass, self.address)
-        if device is not None:
-            try:
-                await self.try_reconnect()
-            except Exception:
-                _LOGGER.exception("Error during reconnect. This is not unusual.")
-        else:
-            _LOGGER.debug("Skipping reconnect. HA reports device not present.")
+            _LOGGER.debug("Starting delayed reconnect attempt %d.", attempt)
+            device = bluetooth.async_ble_device_from_address(self.hass, self.address)
+            if device is not None:
+                try:
+                    await self.try_reconnect()
+                except Exception:
+                    _LOGGER.exception("Error during reconnect. This is not unusual.")
+            else:
+                _LOGGER.debug("Skipping reconnect. HA reports device not present.")
+
+            await asyncio.sleep(backoff)
+
+        if not self.casa.connected:
+            _LOGGER.warning("Reconnect failed after %d attempts.", attempt)
 
     async def try_reconnect(self) -> None:
         """Attemtps to reconnect to the Casambi network. Disconnects first to ensure a consitent state."""
