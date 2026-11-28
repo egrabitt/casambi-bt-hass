@@ -176,7 +176,7 @@ class CasambiApi:
             )
 
     async def _delayed_reconnect(self) -> None:
-        await asyncio.sleep(2)
+        await asyncio.sleep(0.2)
 
         # Reconnects regularly fail on the first try, so retry with backoff.
         # If all attempts fail we rely on the bluetooth callback.
